@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Карта желаний</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#11101a;--card:#211e2d;--muted:#aaa4ba;--accent:#c6a7ff;--line:#393347;
+  --ease:cubic-bezier(.22,.8,.25,1);
+  --text:#fff;--panel:#ffffff0b;--soft:#ffffff14;--field:#15131e;--bar:#171421ee;--glow:#392a53;--hi:#d9ff7a;
+  --font-head:'Comfortaa',system-ui,sans-serif;
+  --font-body:'Nunito',system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;min-height:100vh;
+  background:radial-gradient(circle at 85% 0,var(--glow),transparent 36%),var(--bg);
+  color:var(--text);font:16px/1.45 var(--font-body);
+}
+main{max-width:760px;margin:auto;padding:calc(22px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 16px 110px}
+.tag{color:var(--accent);font-size:12px;letter-spacing:2px;text-transform:uppercase;font-family:var(--font-head)}
+h1{font-family:var(--font-head);font-size:clamp(28px,6vw,36px);margin:8px 0;letter-spacing:-.01em;font-weight:700}
+h2{font-family:var(--font-head);font-weight:700;letter-spacing:-.01em}
+h3{margin:6px 0;font-family:var(--font-head)}
+p{color:var(--muted);line-height:1.5;font-size:15.5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;margin:14px 0}
+input:not([type=checkbox]),select,textarea{
+  width:100%;background:var(--field);color:var(--text);border:1px solid var(--line);
+  border-radius:14px;padding:13px;font:inherit;font-size:16px;margin:6px 0;
+  transition:border-color .25s;resize:none;-webkit-appearance:none;appearance:none;
+}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent)}
+#backup{height:78px;min-height:78px;max-height:78px;resize:none;overflow-y:auto}
+#note{min-height:64px;max-height:110px;resize:none;overflow-y:auto}
+button,.file{
+  display:block;text-align:center;border:0;border-radius:14px;padding:13px 15px;
+  background:var(--accent);color:#21152e;font:inherit;font-weight:700;cursor:pointer;
+  transition:transform .2s var(--ease),background .3s;
+}
+button:active,.file:active{transform:scale(.95)}
+.secondary,.file{background:var(--soft);color:var(--text);border:1px solid var(--line)}
+.file{margin:6px 0 12px}
+#add{width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.goal{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;overflow-wrap:anywhere;display:flex;flex-direction:column;animation:up .5s var(--ease) both}
+.goal img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;transition:filter .5s,transform .6s var(--ease)}
+.goal:hover img{transform:scale(1.05)}
+.goal.done img{filter:grayscale(.8) brightness(.7)}
+.body{padding:12px;flex:1;display:flex;flex-direction:column;position:relative;background:var(--card)}
+.body small{color:var(--accent)}
+.body p{margin:0 0 12px;flex:1}
+.row{display:grid;gap:6px}
+.row button{padding:9px}
+.goal.out{transition:.3s var(--ease);opacity:0;transform:scale(.8)}
+.empty{grid-column:1/-1;color:var(--muted);padding:30px;text-align:center}
+.nav{
+  position:fixed;left:14px;right:14px;
+  bottom:calc(12px + var(--tg-safe-area-inset-bottom,0px));
+  background:var(--bar);backdrop-filter:blur(12px);
+  padding:8px;display:flex;justify-content:center;gap:10px;
+  border:1px solid var(--line);border-radius:99px;max-width:460px;margin:auto;z-index:3;
+}
+.nav button{flex:1;padding:12px 6px;font-family:var(--font-head);font-weight:600}
+.nav button.on{background:var(--accent);color:#21152e}
+section{animation:up .45s var(--ease)}
+.hidden{display:none}
+#toast{
+  position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;
+  background:#fff;color:#21152e;padding:11px 18px;border-radius:99px;
+  transition:.35s var(--ease);pointer-events:none;white-space:nowrap;z-index:5;
+  font-weight:700;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#pick img{width:100%;border-radius:18px;aspect-ratio:4/3;object-fit:cover;animation:up .5s var(--ease)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#ideas{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+#ideas button{flex:none;width:150px;padding:0;background:var(--card);color:var(--text);border-radius:18px;overflow:hidden;font-size:13px}
+#ideas img{width:100%;display:block}
+#ideas span{display:block;padding:9px}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:700}
+#slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;border-radius:26px;scrollbar-width:none}
+#slides::-webkit-scrollbar{display:none}
+#slides article{flex:0 0 100%;scroll-snap-align:start;height:170px;border-radius:26px;position:relative;overflow:hidden}
+#slides img{position:absolute;width:100%;height:100%;object-fit:cover}
+#slides div{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+  padding:20px;background:linear-gradient(90deg,#0b0a14f2,#0b0a1400 85%);
+  font-size:clamp(18px,4vw,22px);font-weight:700;line-height:1.25;color:#fff;font-family:var(--font-head);
+}
+#slides span{color:#e8ffa8;max-width:75%}
+#slides div>*{max-width:75%}
+#slides p{font-size:clamp(12px,2.8vw,14px);font-weight:400;color:#d6d0e8;margin:6px 0 0;line-height:1.35;font-family:var(--font-body)}
+#dots{display:flex;gap:8px;justify-content:center;margin:12px}
+#dots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:.3s var(--ease)}
+#dots i.on{width:24px;background:var(--accent)}
+.hero{background:linear-gradient(160deg,var(--card),var(--bg))}
+.hero button{width:100%;background:var(--hi);font-size:17px}
+.bar{height:8px;background:var(--soft);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--hi);transition:width .8s var(--ease)}
+#spheres{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#spheres button{background:var(--card);color:var(--text);padding:6px;font-size:11px;border-radius:18px;overflow-wrap:anywhere}
+#spheres img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:13px}
+#spheres b{display:block;color:var(--accent);font-size:15px}
+#feed{display:flex;gap:10px;overflow-x:auto}
+#feed div{flex:none;width:180px;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px}
+#feed img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+#feed span{min-width:0;font-size:12px;color:var(--muted)}
+#feed b{display:block;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+[data-theme=light]{
+  color-scheme:light;--bg:#f6f3fb;--card:#fff;--panel:#fff;--soft:#6c4bc214;
+  --field:#f1edf9;--bar:#fffffff2;--line:#ddd5ec;--text:#211a33;--muted:#6b6480;
+  --accent:#7652d6;--glow:#e4d6ff;--hi:#6b3fd1;
+}
+[data-theme=forest]{
+  --bg:#0b1512;--card:#152620;--field:#0f1d18;--bar:#12211cee;--line:#284338;
+  --muted:#9bb5a9;--accent:#7ee2a8;--glow:#1f5a42;--hi:#c9f27a;
+}
+[data-theme=sunset]{
+  --bg:#190e12;--card:#2c1a20;--field:#201217;--bar:#25161bee;--line:#4a2c34;
+  --muted:#c2a3a8;--accent:#ffab7a;--glow:#6e2f35;--hi:#ffd36e;
+}
+[data-theme=light] button:not(.secondary),[data-theme=light] .nav button.on{color:#fff}
+[data-theme=light] #ideas button,[data-theme=light] #spheres button,[data-theme=light] #themes button{color:var(--text)}
+[data-theme=light] .hero button{color:#fff}
+
+#themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#themes button{border:2px solid transparent;padding:10px;background:var(--soft);color:var(--text);font-family:var(--font-head);font-weight:600}
+#themes button.on{border-color:var(--accent)}
+#themes i{display:block;height:46px;border-radius:10px;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 4px;text-align:center;font-size:13px;color:var(--muted)}
+.stats b{display:block;font-size:28px;color:var(--text);font-family:var(--font-head)}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line);gap:12px;cursor:pointer;user-select:none}
+.opt:first-of-type{border-top:0}
+.opt span{font-size:15.5px;color:var(--text);font-weight:600}
+
+/* Тумблер */
+.switch{position:relative;display:inline-block;width:48px;height:28px;flex:none}
+.switch input{opacity:0;width:0;height:0;margin:0;padding:0;position:absolute}
+.slider{
+  position:absolute;inset:0;cursor:pointer;background:var(--line);
+  border-radius:99px;transition:background .25s var(--ease);
+}
+.slider:before{
+  content:"";position:absolute;height:22px;width:22px;left:3px;top:3px;
+  background:#fff;border-radius:50%;transition:transform .25s var(--ease),background .25s;
+  box-shadow:0 1px 4px rgba(0,0,0,.35);
+}
+.switch input:checked + .slider{background:var(--accent)}
+.switch input:checked + .slider:before{transform:translateX(20px)}
+.switch input:focus-visible + .slider{outline:2px solid var(--hi);outline-offset:2px}
+
+/* Карточка аккаунта Telegram */
+.account-row{display:flex;align-items:center;gap:12px}
+.avatar{
+  width:46px;height:46px;border-radius:50%;flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--hi));
+  color:#1b1428;font-weight:800;font-size:18px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.acc-info{min-width:0}
+.acc-info b{display:block;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-info span{display:block;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.wide{width:100%;margin-top:8px}
+.calm *{animation:none!important;transition:none!important}
+
+/* Карта желаний с 3D-переворотом */
+#map{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  background:#1d1a24;
+  padding:4px;
+  border-radius:18px;
+}
+@media (max-width:420px){
+  #map{grid-template-columns:repeat(2,1fr);gap:3px;padding:3px}
+}
+@media (min-width:760px){
+  #map{grid-template-columns:repeat(3,1fr);gap:6px;padding:6px}
+}
+
+.flip-card{
+  height:clamp(165px, 42vw, 225px);
+  perspective:900px;position:relative;cursor:pointer;
+  animation:up .5s var(--ease) both;
+}
+@media (min-width:760px){
+  .flip-card{height:225px}
+}
+
+.flip-inner{
+  position:relative;width:100%;height:100%;
+  transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+  transition:transform .62s cubic-bezier(.22,.8,.25,1);
+  border-radius:10px;will-change:transform;
+}
+.flip-card.flipped .flip-inner{transform:rotateY(180deg)}
+
+.face{
+  position:absolute;inset:0;border-radius:10px;overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* Лицевая сторона */
+.front{
+  padding:6px 4px 5px;align-items:center;justify-content:space-between;
+  text-align:center;font-size:clamp(11px,3.2vw,17px);font-family:var(--font-head);
+  background-size:cover;background-position:center;
+}
+.front b{line-height:1.12;font-weight:700}
+.front-desc{
+  font-size:clamp(9px,2.5vw,12.5px);font-weight:600;line-height:1.2;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  opacity:.9;margin:1px 0;font-family:var(--font-body);
+}
+.front-bottom{display:flex;align-items:center;gap:4px}
+.front em{font-style:normal;background:#0003;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700}
+.flip-hint{font-size:12px;opacity:.6;line-height:1}
+.front.has-photo{
+  box-shadow:inset 0 0 0 999px rgba(12,10,20,.52);
+  color:#fff!important;text-shadow:0 1px 6px #0009;
+}
+.front.has-photo em{background:#fff2;color:#fff}
+.front.all-done em{background:var(--hi);color:#21152e;font-weight:700}
+
+/* Обратная сторона */
+.back{
+  transform:rotateY(180deg);
+  background:#15121e;color:#fff;
+  border:2px solid var(--sphere-bg);
+  box-shadow:0 8px 22px rgba(0,0,0,.45);
+}
+.back-top{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:3px;
+  padding:4px 5px;background:var(--sphere-bg);color:var(--sphere-fg);
+  font-size:clamp(10px,2.7vw,13.5px);font-weight:700;font-family:var(--font-head);
+}
+.back-top b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.flip-back{
+  width:20px;height:20px;padding:0;border-radius:50%;
+  background:rgba(0,0,0,.22);color:inherit;font-size:12px;line-height:1;
+  flex:none;display:flex;align-items:center;justify-content:center;
+}
+
+.back-body{
+  flex:1;min-height:0;overflow-y:auto;padding:4px;
+  display:flex;flex-direction:column;gap:4px;
+  background:#14111d;scrollbar-width:none;
+}
+.back-body::-webkit-scrollbar{display:none}
+
+/* Компактные карточки на обороте */
+.back-cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(62px,1fr));
+  gap:3px;
+  align-content:start;
+}
+.b-card{
+  background:#1f1b2b;border:1px solid #ffffff14;border-radius:6px;
+  overflow:hidden;display:flex;flex-direction:column;
+}
+.b-card-img{
+  width:100%;aspect-ratio:16/10;max-height:46px;background:#2a2438;overflow:hidden;
+}
+.b-card-img img{width:100%;height:100%;object-fit:cover;display:block}
+.b-card-cap{
+  padding:2px 4px 3px;
+  font-size:clamp(9px,2.4vw,11.5px);line-height:1.15;
+  color:#f3effc;font-weight:700;
+  overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.b-card.done{opacity:.55}
+.b-card.done .b-card-cap{text-decoration:line-through}
+
+/* Текстовые желания */
+.b-card-text{
+  display:flex;align-items:flex-start;gap:4px;
+  background:#1c1827;border:1px solid #ffffff10;border-radius:5px;
+  padding:3px 5px;font-size:clamp(9px,2.4vw,11.5px);line-height:1.15;
+  font-weight:600;color:#ebe6f7;
+}
+.b-card-text i{font-style:normal;color:var(--sphere-bg);font-weight:800;flex:none}
+.b-card-text.done{opacity:.55;text-decoration:line-through}
+
+.back-empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:4px;gap:2px;
+}
+.back-empty span{font-size:clamp(10px,2.7vw,13px);font-weight:700;color:#fff;font-family:var(--font-head)}
+.back-empty small{font-size:clamp(8px,2.1vw,10.5px);color:var(--muted);line-height:1.15}
+
+.back-foot{
+  flex:none;text-align:center;font-size:clamp(8px,2vw,10px);
+  padding:2px 3px;background:#0e0c15;color:#b9b2cc;border-top:1px solid var(--line);
+}
+
+/* Сфера «Я» — только фото */
+.self-add{
+  flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;padding:5px 4px;background:#1d1929;color:#fff;
+  border:1.5px dashed var(--sphere-bg);border-radius:7px;
+  font-family:var(--font-body);font-weight:700;text-align:center;
+  transition:background .2s,transform .2s;cursor:pointer;
+}
+.self-add:active{transform:scale(.97)}
+.self-add-icon{
+  width:24px;height:24px;border-radius:50%;
+  background:var(--sphere-bg);color:var(--sphere-fg);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;line-height:1;font-weight:800;flex:none;
+}
+.self-add b{
+  display:block;font-size:clamp(9.5px,2.5vw,12px);line-height:1.15;
+  font-family:var(--font-head);color:#fff;
+}
+.self-add small{
+  display:block;font-size:clamp(8px,2vw,9.5px);line-height:1.1;color:var(--muted);
+  font-weight:600;
+}
+.self-photo-wrap{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;
+}
+.self-photo-frame{
+  flex:1;min-height:0;border-radius:7px;overflow:hidden;
+  background:#241f33;border:1px solid #ffffff18;
+}
+.self-photo-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.self-actions{display:flex;gap:3px;flex:none}
+.self-btn{
+  flex:1;padding:4px 3px;border-radius:6px;border:1px solid #ffffff1c;
+  background:#241f33;color:#fff;font-size:clamp(8px,2.1vw,10.5px);
+  font-weight:700;line-height:1.1;font-family:var(--font-body);
+}
+.self-btn.primary{background:var(--sphere-bg);color:var(--sphere-fg);border-color:transparent}
+.self-btn.danger{background:#3a1d27;color:#ffb4c2;border-color:#642f3f}
+
+#modal{position:fixed;inset:0;z-index:4;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+#modal.hidden,#splash.hidden{display:none}
+#box{
+  width:100%;max-width:520px;max-height:90vh;overflow:auto;background:var(--card);
+  border-radius:26px 26px 0 0;padding:0 16px calc(20px + var(--tg-safe-area-inset-bottom,0px));
+  animation:up .35s var(--ease);
+}
+#head{margin:0 -16px 14px;padding:18px 20px 15px;border-radius:26px 26px 16px 16px}
+#head h2{margin:0 0 4px;font-size:23px}
+#head p{color:inherit;opacity:.88;margin:0;font-size:14px}
+.item{
+  display:flex;gap:10px;align-items:center;border-left:5px solid;border-radius:12px;
+  background:var(--soft);padding:10px;margin:8px 0;
+}
+.item img{width:52px;height:52px;border-radius:10px;object-fit:cover}
+.item div{flex:1;min-width:0;overflow-wrap:anywhere}
+.item.done b{text-decoration:line-through;opacity:.6}
+.item p{margin:2px 0;font-size:13.5px}
+.item button{padding:8px;font-size:12px}
+#splash{
+  position:fixed;inset:0;z-index:9;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .5s;
+}
+#splash h2{font-size:26px;margin:14px 0 4px}
+#tiles{display:grid;grid-template-columns:repeat(3,44px);gap:5px}
+#tiles i{height:44px;border-radius:9px;animation:pop .5s var(--ease) both}
+@keyframes pop{from{opacity:0;transform:scale(.2) rotate(-40deg)}}
+.load{width:160px;height:6px;border-radius:9px;background:var(--soft);overflow:hidden}
+.load i{display:block;height:100%;background:var(--accent);animation:load 2.1s ease both}
+@keyframes load{from{width:0}to{width:100%}}
+
+/* Превью готовой карты в настройках */
+#sharePreview{
+  margin:10px 0;border-radius:16px;overflow:hidden;
+  border:1px solid var(--line);background:#14111d;
+  display:none;
+}
+#sharePreview.show{display:block}
+#sharePreview img{width:100%;display:block}
+.share-actions{display:grid;gap:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">your vision board</div>
+  <h1>Карта желаний</h1>
+
+  <section id="home">
+    <div id="slides"></div>
+    <div id="dots"></div>
+
+    <div class="panel">
+      <h2 id="status" style="margin:0 0 10px;font-size:18px"></h2>
+      <div class="bar"><i id="fill"></i></div>
+    </div>
+
+    <h2>Моя карта желаний</h2>
+    <p>Нажми на сферу, чтобы перевернуть карточку и увидеть свои мечты и фото.</p>
+    <div id="map"></div>
+
+    <div class="panel">
+      <h2>Как это работает</h2>
+      <p><b>1.</b> Нажми на сферу — карточка перевернётся и покажет твои мечты и фото.</p>
+      <p><b>2.</b> В центре «Я» просто добавь своё фото.</p>
+      <p><b>3.</b> В настройках можно поделиться готовой картой 3×3 с друзьями.</p>
+    </div>
+  </section>
+
+  <section id="settings" class="hidden">
+    <h2>Настройки</h2>
+    <div class="stats" id="stats"></div>
+
+    <div class="panel">
+      <h2>Аккаунт Telegram</h2>
+      <div class="account-row">
+        <div class="avatar" id="accAvatar">?</div>
+        <div class="acc-info">
+          <b id="accName">Гость</b>
+          <span id="accUsername">Откройте приложение через Telegram</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Тема</h2>
+      <div id="themes"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Интерфейс</h2>
+      <label class="opt">
+        <span>Фото на лицевой стороне</span>
+        <span class="switch">
+          <input type="checkbox" id="frontPhoto">
+          <span class="slider"></span>
+        </span>
+      </label>
+      <label class="opt">
+        <span>Анимации</span>
+        <span class="switch">
+          <input type="checkbox" id="anim">
+          <span class="slider"></span>
+        </span>
+      </label>
+      <label class="opt">
+        <span>Автопрокрутка баннера</span>
+        <span class="switch">
+          <input type="checkbox" id="auto">
+          <span class="slider"></span>
+        </span>
+      </label>
+      <label class="opt">
+        <span>Вибрация</span>
+        <span class="switch">
+          <input type="checkbox" id="vibro">
+          <span class="slider"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="panel">
+      <h2>Мои данные</h2>
+      <button class="secondary wide" id="wipe">Удалить все цели</button>
+
+      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+        <h2 style="margin-top:0">Поделиться картой</h2>
+        <p style="margin-top:0">Соберём картинку 3×3 с твоими сферами, фото и желаниями.</p>
+        <button class="wide" id="genShare">Собрать карту 3×3</button>
+        <div id="sharePreview"></div>
+        <div class="share-actions" id="shareActions" style="display:none">
+          <button id="shareTg" class="wide">Поделиться в Telegram</button>
+          <button id="downloadShare" class="secondary wide">Скачать PNG</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Частые вопросы</h2>
+      <details>
+        <summary>Где хранятся мои цели?</summary>
+        <p>Только на этом устройстве. Если очистить данные Telegram или сменить телефон, они пропадут.</p>
+      </details>
+      <details>
+        <summary>Кто видит мою карту?</summary>
+        <p>Приложение никуда не отправляет твои цели и фото.</p>
+      </details>
+      <details>
+        <summary>Как удалить цель?</summary>
+        <p>Кнопкой «✕» на карточке внутри сферы.</p>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2>Поддержка</h2>
+      <p>Нашёл ошибку или есть идея? Напиши нам.</p>
+      <button id="support" style="width:100%">Написать в поддержку</button>
+    </div>
+  </section>
+</main>
+
+<div class="nav">
+  <button class="secondary on" data-v="home">Моя карта</button>
+  <button class="secondary" data-v="settings">Настройки</button>
+</div>
+
+<div id="toast"></div>
+
+<div id="modal" class="hidden">
+  <div id="box">
+    <header id="head">
+      <h2 id="mtitle"></h2>
+      <p id="hint"></p>
+    </header>
+    <div id="list"></div>
+    <input id="title" maxlength="80" placeholder="Моё желание">
+    <textarea id="note" rows="2" placeholder="Подробности (необязательно)"></textarea>
+    <label class="file">
+      <span id="photoText">Добавить фото</span>
+      <input type="file" id="photo" accept="image/*" hidden>
+    </label>
+    <button id="add" class="wide">Добавить на карту</button>
+    <button id="close" class="secondary wide">Закрыть</button>
+  </div>
+</div>
+
+<input type="file" id="selfPhotoInput" accept="image/*" hidden>
+
+<div id="splash" class="hidden">
+  <div id="tiles"></div>
+  <h2>Карта желаний</h2>
+  <p>Собираем твои мечты…</p>
+  <div class="load"><i></i></div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+try {
+  tg?.setHeaderColor?.('#11101a');
+  tg?.setBackgroundColor?.('#11101a');
+} catch(e){}
+
+const $ = id => document.getElementById(id);
+const SUPPORT = 'ВАШ_БОТ_ПОДДЕРЖКИ_bot'; // username бота без @
+const STORAGE_KEY = 'wishmap_v1';
+
+const SPHERES = [
+  {
+    id: 'wealth',
+    title: 'Богатство',
+    short: 'машина, бриллианты, деньги, подарки, квартиры',
+    hint: 'Всё, что хотите: машина, бриллианты, деньги, подарки, квартиры',
+    bg: '#eaa0ff', fg: '#211026'
+  },
+  {
+    id: 'fame',
+    title: 'Слава, Признание',
+    short: 'атрибуты успеха, соцсети, люди, цветы, свечи',
+    hint: 'Атрибуты успеха, каналы, через которые вы получите славу (соцсети, люди и тд). Если НЕ хотите славы: принимайте что-то лёгкое: бабочек, цветы, свечи',
+    bg: '#ff8982', fg: '#2a100e'
+  },
+  {
+    id: 'love',
+    title: 'Отношения, любовь, брак',
+    short: 'парные предметы, символы замужества, досуг',
+    hint: 'Парные предметы, символы замужества, совместный досуг',
+    bg: '#ffd2d0', fg: '#2c1818'
+  },
+  {
+    id: 'family',
+    title: 'Семья, дом',
+    short: 'как выглядит дом, атмосфера, время с семьёй',
+    hint: 'Как выглядит ваш дом, какая атмосфера в нём, как вы проводите время с семьёй',
+    bg: '#a5ff9a', fg: '#0f260d'
+  },
+  {
+    id: 'self',
+    title: 'Я',
+    short: 'ваше фото, где вы счастливы и здоровы',
+    hint: 'Ваше фото, где вы счастливы и здоровы',
+    bg: '#fff99c', fg: '#26230d'
+  },
+  {
+    id: 'health',
+    title: 'Здоровье, творчество',
+    short: 'фигура мечты, зал, массаж, косметические процедуры',
+    hint: 'Фигура мечты, зал, массаж, активности, косметические процедуры',
+    bg: '#ffffff', fg: '#1c1c1c'
+  },
+  {
+    id: 'travel',
+    title: 'Путешествия, учеба',
+    short: 'куда попасть, на чём, с кем; где учиться',
+    hint: 'Куда хотим попасть, на чём, с кем; где хотим учиться, у кого, с кем',
+    bg: '#7c83e8', fg: '#f5f6ff'
+  },
+  {
+    id: 'career',
+    title: 'Карьера',
+    short: 'где работать, доход, карьерная лестница, офис',
+    hint: 'Где хотим работать, что делать, сколько получать, символы роста (карьерная лестница, коллектив, офис или удалёнка и тд)',
+    bg: '#5c5c60', fg: '#ffffff'
+  },
+  {
+    id: 'spirit',
+    title: 'Духовное обучение, мужская зона',
+    short: 'практики, книги, образ мужчины, типаж, поступки',
+    hint: 'Духовные практики, обучение (книги), образ мужчины, который нравится, типаж, поступки',
+    bg: '#9e9ea2', fg: '#18181c'
+  }
+];
+
+function makeBanner(c1, c2, accent) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="340" viewBox="0 0 800 340">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+      <radialGradient id="r" cx="80%" cy="20%" r="60%">
+        <stop offset="0%" stop-color="${accent}" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="800" height="340" fill="url(#g)"/>
+    <rect width="800" height="340" fill="url(#r)"/>
+    <circle cx="640" cy="90" r="130" fill="${accent}" opacity="0.12"/>
+    <circle cx="710" cy="240" r="80" fill="${accent}" opacity="0.18"/>
+    <circle cx="520" cy="210" r="46" fill="none" stroke="${accent}" stroke-width="2" opacity="0.35"/>
+    <circle cx="610" cy="140" r="16" fill="${accent}" opacity="0.45"/>
+    <circle cx="730" cy="70" r="6" fill="#fff" opacity="0.6"/>
+    <circle cx="670" cy="270" r="4" fill="#fff" opacity="0.5"/>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+const BANNERS = [
+  {
+    title: 'Твоя реальность начинается с картинки',
+    sub: '9 сфер жизни — наполни каждую тем, что важно именно тебе',
+    img: makeBanner('#191428', '#32204f', '#c6a7ff')
+  },
+  {
+    title: 'Мечтай конкретно, действуй смело',
+    sub: 'Добавляй фото и детали: мозг любит ясные образы',
+    img: makeBanner('#121e1b', '#1f4b3e', '#d9ff7a')
+  },
+  {
+    title: 'Маленькие шаги каждый день',
+    sub: 'Отмечай сбывшиеся желания и следи за прогрессом',
+    img: makeBanner('#251318', '#57242c', '#ffab7a')
+  }
+];
+
+const THEMES = [
+  { id: 'dark', name: 'Космос', bg: 'linear-gradient(135deg,#211e2d,#392a53)' },
+  { id: 'light', name: 'Светлая', bg: 'linear-gradient(135deg,#f6f3fb,#e4d6ff)' },
+  { id: 'forest', name: 'Лес', bg: 'linear-gradient(135deg,#152620,#1f5a42)' },
+  { id: 'sunset', name: 'Закат', bg: 'linear-gradient(135deg,#2c1a20,#6e2f35)' }
+];
+
+let state = {
+  theme: 'dark',
+  frontPhoto: false,
+  anim: true,
+  auto: true,
+  vibro: true,
+  selfPhoto: '',
+  goals: []
+};
+
+let currentSphere = null;
+let pendingPhoto = '';
+let bannerTimer = null;
+let toastTimer = null;
+const flipped = new Set();
+let generatedShareFile = null;
+
+const esc = s => String(s || '').replace(/[&<>"']/g, m => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[m]));
+
+function getTgUser() {
+  return window.Telegram?.WebApp?.initDataUnsafe?.user || null;
+}
+
+function getDisplayName() {
+  const u = getTgUser();
+  if (u) {
+    if (u.first_name) return u.first_name;
+    if (u.username) return '@' + u.username;
+  }
+  return '';
+}
+
+function renderAccount() {
+  const u = getTgUser();
+  const avatar = $('accAvatar');
+  const nameEl = $('accName');
+  const userEl = $('accUsername');
+
+  if (!u) {
+    avatar.textContent = '?';
+    nameEl.textContent = 'Гость';
+    userEl.textContent = 'Откройте приложение через Telegram';
+    return;
+  }
+
+  const full = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || 'Пользователь';
+  const uname = u.username ? '@' + u.username : (u.id ? 'ID: ' + u.id : '');
+
+  if (u.photo_url) {
+    avatar.innerHTML = `<img src="${esc(u.photo_url)}" alt="">`;
+  } else {
+    avatar.textContent = (u.first_name || u.username || 'T').slice(0, 1).toUpperCase();
+  }
+  nameEl.textContent = full;
+  userEl.textContent = uname || 'Аккаунт Telegram';
+}
+
+function haptic(type = 'light') {
+  if (!state.vibro) return;
+  try {
+    if (type === 'success') tg?.HapticFeedback?.notificationOccurred('success');
+    else if (type === 'error') tg?.HapticFeedback?.notificationOccurred('error');
+    else tg?.HapticFeedback?.impactOccurred(type);
+  } catch(e){}
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch(e) {
+    toast('Память переполнена — уменьшите размер фото');
+    haptic('error');
+  }
+}
+
+function normalizeState() {
+  if (!Array.isArray(state.goals)) state.goals = [];
+  if (typeof state.selfPhoto !== 'string') state.selfPhoto = '';
+
+  const selfGoals = state.goals.filter(g => g.sphere === 'self');
+  if (!state.selfPhoto && selfGoals.length) {
+    const withImg = selfGoals.find(g => g.img);
+    if (withImg) state.selfPhoto = withImg.img;
+  }
+  state.goals = state.goals.filter(g => g.sphere !== 'self');
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      state = {
+        ...state,
+        ...parsed,
+        frontPhoto: parsed.frontPhoto !== undefined ? !!parsed.frontPhoto : false,
+        anim: parsed.anim !== undefined ? !!parsed.anim : true,
+        auto: parsed.auto !== undefined ? !!parsed.auto : true,
+        vibro: parsed.vibro !== undefined ? !!parsed.vibro : true,
+        selfPhoto: typeof parsed.selfPhoto === 'string' ? parsed.selfPhoto : '',
+        goals: Array.isArray(parsed.goals) ? parsed.goals : []
+      };
+    }
+  } catch(e){}
+  normalizeState();
+}
+
+function sphereById(id) {
+  return SPHERES.find(s => s.id === id) || SPHERES[0];
+}
+
+function applySettings() {
+  document.documentElement.setAttribute('data-theme', state.theme || 'dark');
+  document.body.classList.toggle('calm', !state.anim);
+  $('frontPhoto').checked = !!state.frontPhoto;
+  $('anim').checked = !!state.anim;
+  $('auto').checked = !!state.auto;
+  $('vibro').checked = !!state.vibro;
+
+  document.querySelectorAll('#themes button').forEach(b => {
+    b.classList.toggle('on', b.dataset.t === state.theme);
+  });
+
+  renderAccount();
+  setupBannerTimer();
+}
+
+function renderSlides() {
+  const slides = $('slides');
+  const dots = $('dots');
+  slides.innerHTML = BANNERS.map(b => `
+    <article>
+      <img src="${b.img}" alt="">
+      <div>
+        <span>${esc(b.title)}</span>
+        <p>${esc(b.sub)}</p>
+      </div>
+    </article>
+  `).join('');
+  dots.innerHTML = BANNERS.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('');
+
+  slides.onscroll = () => {
+    const idx = Math.round(slides.scrollLeft / (slides.clientWidth + 12));
+    updateDots(Math.max(0, Math.min(BANNERS.length - 1, idx)));
+  };
+}
+
+function updateDots(idx) {
+  document.querySelectorAll('#dots i').forEach((d, i) => {
+    d.classList.toggle('on', i === idx);
+  });
+}
+
+function setupBannerTimer() {
+  clearInterval(bannerTimer);
+  if (!state.auto || !state.anim) return;
+  bannerTimer = setInterval(() => {
+    if (document.hidden || $('home').classList.contains('hidden')) return;
+    const slides = $('slides');
+    if (!slides.children.length) return;
+    const step = slides.clientWidth + 12;
+    const next = slides.scrollLeft + step >= slides.scrollWidth - 10 ? 0 : slides.scrollLeft + step;
+    slides.scrollTo({ left: next, behavior: 'smooth' });
+  }, 5200);
+}
+
+function renderStats() {
+  const total = state.goals.length;
+  const done = state.goals.filter(g => g.done).length;
+  const filled = SPHERES.filter(s => {
+    if (s.id === 'self') return !!state.selfPhoto;
+    return state.goals.some(g => g.sphere === s.id);
+  }).length;
+  const name = getDisplayName();
+
+  const statusText = name
+    ? `${name}, заполнено ${filled} из 9 сфер · сбылось ${done} из ${total}`
+    : `Заполнено ${filled} из 9 сфер · сбылось ${done} из ${total}`;
+
+  $('status').textContent = statusText;
+  $('fill').style.width = `${Math.round((filled / 9) * 100)}%`;
+
+  $('stats').innerHTML = `
+    <div><b>${total}</b>желаний</div>
+    <div><b>${done}</b>сбылось</div>
+    <div><b>${filled}/9</b>сфер</div>
+  `;
+}
+
+function renderMap() {
+  const map = $('map');
+  map.innerHTML = SPHERES.map(s => {
+    const isSelf = s.id === 'self';
+    const items = isSelf ? [] : state.goals.filter(g => g.sphere === s.id);
+    const withPhoto = items.find(g => g.img);
+    const allDone = !isSelf && items.length > 0 && items.every(g => g.done);
+    const isFlipped = flipped.has(s.id);
+
+    let countLabel;
+    let frontImg = '';
+    let usePhotoOnFront = false;
+
+    if (isSelf) {
+      countLabel = state.selfPhoto ? 'фото ✓' : '+ фото';
+      frontImg = state.selfPhoto;
+      usePhotoOnFront = !!state.frontPhoto && !!state.selfPhoto;
+    } else {
+      countLabel = items.length ? `${items.length}${allDone ? ' ✓' : ''}` : '+';
+      frontImg = withPhoto ? withPhoto.img : '';
+      usePhotoOnFront = !!state.frontPhoto && !!withPhoto;
+    }
+
+    const frontStyle = usePhotoOnFront
+      ? `background-image:url('${frontImg}');background-color:${s.bg};`
+      : `background-color:${s.bg};color:${s.fg};`;
+
+    const frontCls = [
+      'face front',
+      usePhotoOnFront ? 'has-photo' : '',
+      allDone ? 'all-done' : ''
+    ].filter(Boolean).join(' ');
+
+    let backBody = '';
+    let footText = 'Нажми, чтобы открыть';
+
+    if (isSelf) {
+      footText = state.selfPhoto ? 'Нажми, чтобы заменить фото' : 'Нажми, чтобы выбрать фото';
+      if (!state.selfPhoto) {
+        backBody = `
+          <button class="self-add" type="button" data-selfadd>
+            <span class="self-add-icon">＋</span>
+            <b>Добавьте ваше фото</b>
+            <small>Где вы счастливы и здоровы</small>
+          </button>
+        `;
+      } else {
+        backBody = `
+          <div class="self-photo-wrap">
+            <div class="self-photo-frame">
+              <img src="${state.selfPhoto}" alt="Ваше фото">
+            </div>
+            <div class="self-actions">
+              <button class="self-btn primary" type="button" data-selfadd>Заменить</button>
+              <button class="self-btn danger" type="button" data-selfdel>Удалить</button>
+            </div>
+          </div>
+        `;
+      }
+    } else if (!items.length) {
+      backBody = `
+        <div class="back-empty">
+          <span>Пока пусто</span>
+          <small>Нажми, чтобы добавить мечту</small>
+        </div>
+      `;
+    } else {
+      const photoCards = items.filter(g => g.img).map(g => `
+        <div class="b-card ${g.done ? 'done' : ''}">
+          <div class="b-card-img"><img src="${g.img}" alt=""></div>
+          <div class="b-card-cap">${esc(g.title)}</div>
+        </div>
+      `).join('');
+
+      const textCards = items.filter(g => !g.img).map(g => `
+        <div class="b-card-text ${g.done ? 'done' : ''}">
+          <i>${g.done ? '✓' : '•'}</i>
+          <span>${esc(g.title)}</span>
+        </div>
+      `).join('');
+
+      backBody = `
+        ${photoCards ? `<div class="back-cards">${photoCards}</div>` : ''}
+        ${textCards || ''}
+      `;
+    }
+
+    return `
+      <div class="flip-card ${isFlipped ? 'flipped' : ''}" data-s="${s.id}">
+        <div class="flip-inner">
+          <div class="${frontCls}" style="${frontStyle}">
+            <b>${esc(s.title)}</b>
+            <small class="front-desc">${esc(s.short)}</small>
+            <div class="front-bottom">
+              <em>${countLabel}</em>
+              <span class="flip-hint">↻</span>
+            </div>
+          </div>
+          <div class="face back" style="--sphere-bg:${s.bg};--sphere-fg:${s.fg}">
+            <div class="back-top">
+              <b>${esc(s.title)}</b>
+              <button class="flip-back" data-flipback="${s.id}" title="Перевернуть обратно">↺</button>
+            </div>
+            <div class="back-body">
+              ${backBody}
+            </div>
+            <div class="back-foot">${footText}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  map.querySelectorAll('.flip-card').forEach(card => {
+    const id = card.dataset.s;
+    const front = card.querySelector('.front');
+    const back = card.querySelector('.back');
+    const flipBackBtn = card.querySelector('.flip-back');
+
+    front.onclick = e => {
+      e.stopPropagation();
+      flipped.add(id);
+      card.classList.add('flipped');
+      haptic('light');
+    };
+
+    back.onclick = e => {
+      if (e.target.closest('.flip-back')) return;
+      e.stopPropagation();
+
+      if (id === 'self') {
+        if (e.target.closest('[data-selfdel]')) {
+          state.selfPhoto = '';
+          save();
+          renderAll();
+          toast('Фото удалено');
+          haptic('light');
+          return;
+        }
+        $('selfPhotoInput').click();
+        return;
+      }
+
+      openSphere(id);
+    };
+
+    flipBackBtn.onclick = e => {
+      e.stopPropagation();
+      flipped.delete(id);
+      card.classList.remove('flipped');
+      haptic('light');
+    };
+  });
+}
+
+function renderAll() {
+  renderStats();
+  renderMap();
+  if (currentSphere && !$('modal').classList.contains('hidden')) {
+    renderModalList();
+  }
+}
+
+function openSphere(id) {
+  if (id === 'self') {
+    $('selfPhotoInput').click();
+    return;
+  }
+  currentSphere = id;
+  const s = sphereById(id);
+  $('mtitle').textContent = s.title;
+  $('hint').textContent = s.hint;
+  $('head').style.background = s.bg;
+  $('head').style.color = s.fg;
+  $('title').value = '';
+  $('note').value = '';
+  pendingPhoto = '';
+  $('photo').value = '';
+  $('photoText').textContent = 'Добавить фото';
+  renderModalList();
+  $('modal').classList.remove('hidden');
+  haptic('light');
+}
+
+function closeModal() {
+  $('modal').classList.add('hidden');
+  currentSphere = null;
+}
+
+function renderModalList() {
+  const list = $('list');
+  const s = sphereById(currentSphere);
+  const items = state.goals.filter(g => g.sphere === currentSphere);
+
+  if (!items.length) {
+    list.innerHTML = `<p style="font-size:14px;margin:4px 0 12px">В этой сфере пока пусто. Добавь первое желание ↓</p>`;
+    return;
+  }
+
+  list.innerHTML = items.map(g => `
+    <div class="item ${g.done ? 'done' : ''}" style="border-left-color:${s.bg}">
+      ${g.img ? `<img src="${g.img}" alt="">` : ''}
+      <div>
+        <b>${esc(g.title)}</b>
+        ${g.note ? `<p>${esc(g.note)}</p>` : ''}
+      </div>
+      <button class="secondary" data-done="${g.id}" title="Отметить">${g.done ? '↺' : '✓'}</button>
+      <button class="secondary" data-del="${g.id}" title="Удалить">✕</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('[data-done]').forEach(btn => {
+    btn.onclick = () => {
+      const g = state.goals.find(x => x.id === btn.dataset.done);
+      if (!g) return;
+      g.done = !g.done;
+      save();
+      renderModalList();
+      renderStats();
+      renderMap();
+      haptic('light');
+    };
+  });
+
+  list.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = () => {
+      state.goals = state.goals.filter(x => x.id !== btn.dataset.del);
+      save();
+      renderModalList();
+      renderStats();
+      renderMap();
+      toast('Удалено');
+      haptic('light');
+    };
+  });
+}
+
+function compressImage(file, cb) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 720;
+      let w = img.width, h = img.height;
+      if (w > max || h > max) {
+        const k = Math.min(max / w, max / h);
+        w = Math.round(w * k);
+        h = Math.round(h * k);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(canvas.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => toast('Не удалось прочитать фото');
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function addGoal() {
+  if (currentSphere === 'self') return;
+  const title = $('title').value.trim();
+  if (!title) {
+    toast('Напиши желание');
+    haptic('error');
+    return;
+  }
+  state.goals.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    sphere: currentSphere,
+    title,
+    note: $('note').value.trim(),
+    img: pendingPhoto,
+    done: false
+  });
+  save();
+  $('title').value = '';
+  $('note').value = '';
+  pendingPhoto = '';
+  $('photo').value = '';
+  $('photoText').textContent = 'Добавить фото';
+  renderAll();
+  renderModalList();
+  toast('Желание добавлено ✨');
+  haptic('success');
+}
+
+function renderThemes() {
+  $('themes').innerHTML = THEMES.map(t => `
+    <button data-t="${t.id}">
+      <i style="background:${t.bg}"></i>
+      ${t.name}
+    </button>
+  `).join('');
+
+  $('themes').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      state.theme = b.dataset.t;
+      save();
+      applySettings();
+      haptic('light');
+    };
+  });
+}
+
+function renderTiles() {
+  $('tiles').innerHTML = SPHERES.map((s, i) => `
+    <i style="background:${s.bg};animation-delay:${i * 0.06}s"></i>
+  `).join('');
+}
+
+/* ===== ГЕНЕРАЦИЯ КАРТЫ 3×3 ДЛЯ ШАРИНГА ===== */
+function loadImg(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+  const words = String(text || '').split(' ');
+  let line = '';
+  const lines = [];
+  for (let n = 0; n < words.length; n++) {
+    const testLine = line ? line + ' ' + words[n] : words[n];
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      lines.push(line);
+      line = words[n];
+      if (lines.length >= maxLines) break;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  if (lines.length === maxLines) {
+    const joined = lines.join(' ');
+    if (joined.length < String(text || '').length) {
+      lines[maxLines - 1] = lines[maxLines - 1].replace(/.{0,1}$/, '…');
+    }
+  }
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+async function buildShareCanvas() {
+  const W = 1080;
+  const pad = 24;
+  const gap = 12;
+  const headerH = 96;
+  const cellW = (W - pad * 2 - gap * 2) / 3;
+  const cellH = cellW * 1.22;
+  const H = headerH + pad + cellH * 3 + gap * 2 + pad + 44;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#11101a');
+  bg.addColorStop(1, '#1c1629');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#c6a7ff';
+  ctx.font = '600 15px Comfortaa, sans-serif';
+  ctx.fillText('YOUR VISION BOARD', pad, 34);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 34px Comfortaa, sans-serif';
+  ctx.fillText('Карта желаний', pad, 74);
+
+  const userName = getDisplayName();
+  if (userName) {
+    ctx.fillStyle = '#d9ff7a';
+    ctx.font = '700 18px Nunito, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(userName, W - pad, 72);
+    ctx.textAlign = 'left';
+  }
+
+  for (let i = 0; i < SPHERES.length; i++) {
+    const s = SPHERES[i];
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = pad + col * (cellW + gap);
+    const y = headerH + row * (cellH + gap);
+
+    ctx.save();
+    roundRect(ctx, x, y, cellW, cellH, 16);
+    ctx.fillStyle = s.bg;
+    ctx.fill();
+    ctx.clip();
+
+    const isSelf = s.id === 'self';
+    const items = isSelf ? [] : state.goals.filter(g => g.sphere === s.id);
+
+    // Фото рисуем ТОЛЬКО в центральной сфере «Я»
+    const mainPhoto = isSelf ? state.selfPhoto : '';
+
+    if (mainPhoto) {
+      const img = await loadImg(mainPhoto);
+      if (img) {
+        const scale = Math.max(cellW / img.width, cellH / img.height);
+        const iw = img.width * scale;
+        const ih = img.height * scale;
+        const ix = x + (cellW - iw) / 2;
+        const iy = y + (cellH - ih) / 2;
+        ctx.drawImage(img, ix, iy, iw, ih);
+        ctx.fillStyle = 'rgba(10,8,18,0.42)';
+        ctx.fillRect(x, y, cellW, cellH);
+      }
+    }
+
+    const titleColor = mainPhoto ? '#ffffff' : s.fg;
+    ctx.fillStyle = titleColor;
+    ctx.font = '700 22px Comfortaa, sans-serif';
+    ctx.textAlign = 'center';
+    wrapText(ctx, s.title, x + cellW / 2, y + 34, cellW - 20, 24, 2);
+
+    if (isSelf) {
+      if (!state.selfPhoto) {
+        ctx.font = '700 18px Nunito, sans-serif';
+        ctx.fillStyle = titleColor;
+        ctx.fillText('Добавьте ваше фото', x + cellW / 2, y + cellH / 2 - 8);
+        ctx.font = '600 14px Nunito, sans-serif';
+        ctx.globalAlpha = 0.8;
+        ctx.fillText('Где вы счастливы и здоровы', x + cellW / 2, y + cellH / 2 + 16);
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      const titles = items.slice(0, 4).map(g => g.title);
+      if (!titles.length) {
+        ctx.font = '700 18px Nunito, sans-serif';
+        ctx.fillStyle = titleColor;
+        ctx.fillText('Пока пусто', x + cellW / 2, y + cellH / 2 - 6);
+        ctx.font = '600 13px Nunito, sans-serif';
+        ctx.globalAlpha = 0.8;
+        ctx.fillText(s.short, x + cellW / 2, y + cellH / 2 + 16);
+        ctx.globalAlpha = 1;
+      } else {
+        const listH = Math.min(110, 26 + titles.length * 22);
+        const ly = y + cellH - listH;
+        ctx.fillStyle = 'rgba(12,10,20,0.72)';
+        ctx.fillRect(x, ly, cellW, listH);
+
+        ctx.textAlign = 'left';
+        titles.forEach((t, idx) => {
+          const ty = ly + 22 + idx * 21;
+          ctx.fillStyle = '#d9ff7a';
+          ctx.font = '700 15px Nunito, sans-serif';
+          ctx.fillText('•', x + 10, ty);
+          ctx.fillStyle = '#ffffff';
+          wrapText(ctx, t, x + 22, ty, cellW - 32, 16, 1);
+        });
+        ctx.textAlign = 'center';
+      }
+    }
+
+    ctx.restore();
+
+    ctx.save();
+    roundRect(ctx, x, y, cellW, cellH, 16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = '600 14px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Создано в Telegram Mini App · Карта желаний', W / 2, H - 18);
+
+  return canvas;
+}
+
+async function generateShare() {
+  const btn = $('genShare');
+  btn.disabled = true;
+  btn.textContent = 'Собираем…';
+  try {
+    const canvas = await buildShareCanvas();
+    const dataUrl = canvas.toDataURL('image/png');
+    generatedShareFile = dataUrl;
+
+    const prev = $('sharePreview');
+    prev.innerHTML = `<img src="${dataUrl}" alt="Карта желаний">`;
+    prev.classList.add('show');
+    $('shareActions').style.display = 'grid';
+    toast('Карта готова ✨');
+    haptic('success');
+  } catch(e) {
+    toast('Не удалось собрать карту');
+    haptic('error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Собрать карту 3×3';
+  }
+}
+
+async function dataUrlToFile(dataUrl, filename = 'wishmap.png') {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return new File([blob], filename, { type: 'image/png' });
+}
+
+async function shareToTelegram() {
+  if (!generatedShareFile) {
+    toast('Сначала собери карту');
+    return;
+  }
+
+  const file = await dataUrlToFile(generatedShareFile, 'wishmap.png');
+
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: 'Моя карта желаний',
+        text: 'Моя карта желаний ✨'
+      });
+      haptic('success');
+      return;
+    }
+  } catch(e) {}
+
+  try {
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(
+        'https://t.me/share/url?url=' + encodeURIComponent('Моя карта желаний') +
+        '&text=' + encodeURIComponent('Собрал(а) карту желаний ✨')
+      );
+    }
+  } catch(e){}
+
+  downloadShare();
+}
+
+function downloadShare() {
+  if (!generatedShareFile) {
+    toast('Сначала собери карту');
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = generatedShareFile;
+  a.download = 'wishmap-3x3.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast('PNG сохранён');
+  haptic('success');
+}
+
+// Навигация
+document.querySelectorAll('.nav button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    const view = btn.dataset.v;
+    $('home').classList.toggle('hidden', view !== 'home');
+    $('settings').classList.toggle('hidden', view !== 'settings');
+    haptic('light');
+  };
+});
+
+$('selfPhotoInput').onchange = e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  compressImage(file, data => {
+    state.selfPhoto = data;
+    save();
+    flipped.add('self');
+    renderAll();
+    toast('Фото добавлено ✨');
+    haptic('success');
+  });
+  e.target.value = '';
+};
+
+$('photo').onchange = e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  compressImage(file, data => {
+    pendingPhoto = data;
+    $('photoText').textContent = 'Фото выбрано ✓ (нажми, чтобы заменить)';
+    haptic('light');
+  });
+};
+
+$('add').onclick = addGoal;
+$('close').onclick = closeModal;
+$('modal').onclick = e => {
+  if (e.target === $('modal')) closeModal();
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+$('frontPhoto').onchange = e => {
+  state.frontPhoto = e.target.checked;
+  save();
+  applySettings();
+  renderMap();
+  haptic('light');
+};
+
+$('anim').onchange = e => {
+  state.anim = e.target.checked;
+  save();
+  applySettings();
+  haptic('light');
+};
+
+$('auto').onchange = e => {
+  state.auto = e.target.checked;
+  save();
+  setupBannerTimer();
+  haptic('light');
+};
+
+$('vibro').onchange = e => {
+  state.vibro = e.target.checked;
+  save();
+  if (state.vibro) haptic('light');
+};
+
+$('wipe').onclick = () => {
+  if (!state.goals.length && !state.selfPhoto) return toast('Пока ничего нет');
+  if (!confirm('Точно удалить все цели и фото?')) return;
+  state.goals = [];
+  state.selfPhoto = '';
+  flipped.clear();
+  generatedShareFile = null;
+  $('sharePreview').classList.remove('show');
+  $('sharePreview').innerHTML = '';
+  $('shareActions').style.display = 'none';
+  save();
+  renderAll();
+  toast('Все цели удалены');
+  haptic('light');
+};
+
+$('support').onclick = () => {
+  const url = 'https://t.me/' + SUPPORT;
+  if (tg?.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, '_blank');
+};
+
+$('genShare').onclick = generateShare;
+$('shareTg').onclick = shareToTelegram;
+$('downloadShare').onclick = downloadShare;
+
+// Старт
+load();
+renderSlides();
+renderThemes();
+renderAll();
+applySettings();
+
+// Сплэш
+renderTiles();
+if (state.anim) {
+  $('splash').classList.remove('hidden');
+  setTimeout(() => {
+    $('splash').style.opacity = '0';
+    setTimeout(() => $('splash').classList.add('hidden'), 480);
+  }, 1400);
+}
+</script>
+</body>
+</html>
